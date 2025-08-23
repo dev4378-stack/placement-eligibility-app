@@ -1,0 +1,73 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI RAG Demo</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 20px; line-height: 1.5; }
+      .row { display: flex; gap: 12px; align-items: center; }
+      textarea { width: 100%; height: 140px; }
+      input[type=text] { width: 100%; }
+      #answer { white-space: pre-wrap; background: #f7f7f7; padding: 12px; border-radius: 8px; min-height: 100px; }
+      .muted { color: #666; font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <h2>AI RAG Demo</h2>
+    <p class="muted">Ingest text, then ask a question. The answer streams live.</p>
+
+    <h3>Ingest</h3>
+    <div>
+      <textarea id="ingestText" placeholder="Paste documents here..."></textarea>
+      <div class="row">
+        <input id="source" type="text" placeholder="source (e.g., wiki)" value="demo" />
+        <button id="ingestBtn">Ingest</button>
+      </div>
+      <div id="ingestStatus" class="muted"></div>
+    </div>
+
+    <h3>Ask</h3>
+    <div class="row">
+      <input id="question" type="text" placeholder="Your question" />
+      <button id="askBtn">Ask</button>
+    </div>
+    <div id="answer"></div>
+
+    <script>
+      const el = (id) => document.getElementById(id);
+
+      el('ingestBtn').onclick = async () => {
+        const text = el('ingestText').value.trim();
+        const source = el('source').value.trim() || 'user';
+        if (!text) { alert('Please paste some text.'); return; }
+        el('ingestStatus').textContent = 'Ingesting...';
+        const docs = text.split(/\n\n+/).map(t => ({ source, text: t }));
+        const res = await fetch('/ingest', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ docs })
+        });
+        const data = await res.json();
+        el('ingestStatus').textContent = `Chunks added: ${data.chunks}`;
+      };
+
+      el('askBtn').onclick = async () => {
+        const q = el('question').value.trim();
+        if (!q) { alert('Ask a question first.'); return; }
+        el('answer').textContent = '';
+        const res = await fetch('/ask', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: q, top_k: 5, temperature: 0.3 })
+        });
+        if (!res.body) { el('answer').textContent = 'No stream'; return; }
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          el('answer').textContent += decoder.decode(value, { stream: true });
+        }
+      };
+    </script>
+  </body>
+</html>

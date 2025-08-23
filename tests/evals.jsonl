@@ -1,0 +1,3 @@
+{"question": "What is a 4-day workweek?", "expects": {"must_include": ["four", "workdays"], "deny": []}}
+{"question": "Name one benefit of a 4-day workweek.", "expects": {"must_include": ["productivity"], "deny": ["nonsense"]}}
+{"question": "Name one potential downside of a 4-day workweek.", "expects": {"must_include": ["compressed", "hours"], "deny": ["impossible"]}}
