@@ -1,0 +1,34 @@
+version: "3.9"
+services:
+  app:
+    build: .
+    container_name: ai-rag-app
+    env_file:
+      - .env
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4o-mini}
+      - EMBEDDINGS_MODEL=${EMBEDDINGS_MODEL:-text-embedding-3-small}
+      - DATABASE_URL=${DATABASE_URL:-sqlite:////app/data.db}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./:/app
+    depends_on:
+      - db
+  db:
+    image: postgres:16-alpine
+    container_name: ai-rag-db
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=rag
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # If you want to use Postgres with pgvector, swap image:
+    # image: ankane/pgvector
+
+volumes:
+  pgdata:
